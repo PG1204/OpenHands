@@ -14,7 +14,7 @@ export const useTracking = () => {
 
   // Common properties included in all tracking events
   const commonProperties = {
-    app_surface: config?.APP_MODE || "unknown",
+    app_surface: config?.app_mode || "unknown",
     plan_tier: null,
     current_url: window.location.href,
     user_email: settings?.email || settings?.git_user_email || null,
@@ -99,6 +99,59 @@ export const useTracking = () => {
     });
   };
 
+  const trackAddTeamMembersButtonClick = () => {
+    posthog.capture("exp_add_team_members", {
+      ...commonProperties,
+    });
+  };
+
+  const trackOnboardingCompleted = ({
+    role,
+    orgSize,
+    useCase,
+  }: {
+    role?: string;
+    orgSize?: string;
+    useCase?: string[];
+  }) => {
+    posthog.capture("onboarding_completed", {
+      role,
+      org_size: orgSize,
+      use_case: useCase,
+      ...commonProperties,
+    });
+  };
+
+  const trackSaasSelfhostedInquiry = ({ location }: { location: string }) => {
+    posthog.capture("saas_selfhosted_inquiry", {
+      location,
+      ...commonProperties,
+    });
+  };
+
+  const trackEnterpriseLeadFormSubmitted = ({
+    requestType,
+    name,
+    company,
+    email,
+    message,
+  }: {
+    requestType: "saas" | "self-hosted";
+    name: string;
+    company: string;
+    email: string;
+    message: string;
+  }) => {
+    posthog.capture("enterprise_lead_form_submitted", {
+      request_type: requestType,
+      name,
+      company,
+      email,
+      message,
+      ...commonProperties,
+    });
+  };
+
   return {
     trackLoginButtonClick,
     trackConversationCreated,
@@ -109,5 +162,9 @@ export const useTracking = () => {
     trackUserSignupCompleted,
     trackCreditsPurchased,
     trackCreditLimitReached,
+    trackAddTeamMembersButtonClick,
+    trackOnboardingCompleted,
+    trackSaasSelfhostedInquiry,
+    trackEnterpriseLeadFormSubmitted,
   };
 };

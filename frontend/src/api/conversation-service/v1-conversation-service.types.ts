@@ -1,6 +1,31 @@
 import { ConversationTrigger } from "../open-hands.types";
-import { Provider } from "#/types/settings";
 import { V1SandboxStatus } from "../sandbox-service/sandbox-service.types";
+import { Provider } from "#/types/settings";
+import { SuggestedTask } from "#/utils/types";
+
+// Plugin specification for starting conversations with plugins
+export interface PluginSpec {
+  source: string; // Plugin source: 'github:owner/repo', git URL, or local path
+  ref?: string | null; // Optional branch, tag, or commit
+  repo_path?: string | null; // Subdirectory path within the git repository
+  parameters?: Record<string, unknown> | null; // User-provided configuration values
+}
+
+// V1 Metrics Types
+export interface V1TokenUsage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  context_window: number;
+  per_turn_token: number;
+}
+
+export interface V1MetricsSnapshot {
+  accumulated_cost: number | null;
+  max_budget_per_task: number | null;
+  accumulated_token_usage: V1TokenUsage | null;
+}
 
 // V1 API Types for requests
 // These types match the SDK's TextContent and ImageContent formats
@@ -31,11 +56,13 @@ export interface V1AppConversationStartRequest {
   selected_repository?: string | null;
   selected_branch?: string | null;
   git_provider?: Provider | null;
+  suggested_task?: SuggestedTask | null;
   title?: string | null;
   trigger?: ConversationTrigger | null;
   pr_number?: number[];
   parent_conversation_id?: string | null;
   agent_type?: "default" | "plan";
+  plugins?: PluginSpec[] | null; // Plugins to load when starting the conversation
 }
 
 export type V1AppConversationStartTaskStatus =
@@ -91,7 +118,7 @@ export interface V1AppConversation {
   trigger: ConversationTrigger | null;
   pr_number: number[];
   llm_model: string | null;
-  metrics: unknown | null;
+  metrics: V1MetricsSnapshot | null;
   created_at: string;
   updated_at: string;
   sandbox_status: V1SandboxStatus;
@@ -101,13 +128,76 @@ export interface V1AppConversation {
   public?: boolean;
 }
 
+export interface V1AppConversationPage {
+  items: V1AppConversation[];
+  next_page_id: string | null;
+}
+
 export interface Skill {
   name: string;
-  type: "repo" | "knowledge";
+  type: "repo" | "knowledge" | "agentskills";
   content: string;
   triggers: string[];
 }
 
 export interface GetSkillsResponse {
   skills: Skill[];
+}
+
+export interface HookDefinition {
+  type: string; // 'command' or 'prompt'
+  command: string;
+  timeout: number;
+  async?: boolean;
+}
+
+export interface HookMatcher {
+  matcher: string; // Pattern: '*', exact match, or regex
+  hooks?: HookDefinition[]; // May be undefined while hooks are still executing on the server
+}
+
+export interface HookEvent {
+  event_type: string; // e.g., 'stop', 'pre_tool_use', 'post_tool_use'
+  matchers: HookMatcher[];
+}
+
+export interface GetHooksResponse {
+  hooks: HookEvent[];
+}
+
+// Runtime conversation types (from agent server)
+export interface V1RuntimeConversationStats {
+  usage_to_metrics: Record<string, V1RuntimeMetrics>;
+}
+
+export interface V1RuntimeMetrics {
+  model_name: string;
+  accumulated_cost: number;
+  max_budget_per_task: number | null;
+  accumulated_token_usage: V1TokenUsage | null;
+  costs: V1Cost[];
+  response_latencies: V1ResponseLatency[];
+  token_usages: V1TokenUsage[];
+}
+
+export interface V1Cost {
+  model: string;
+  cost: number;
+  timestamp: number;
+}
+
+export interface V1ResponseLatency {
+  model: string;
+  latency: number;
+  response_id: string;
+}
+
+export interface V1RuntimeConversationInfo {
+  id: string;
+  title: string | null;
+  metrics: V1MetricsSnapshot | null;
+  created_at: string;
+  updated_at: string;
+  status: V1ConversationExecutionStatus;
+  stats: V1RuntimeConversationStats;
 }

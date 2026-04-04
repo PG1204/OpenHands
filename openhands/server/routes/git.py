@@ -1,4 +1,4 @@
-# IMPORTANT: LEGACY V0 CODE
+# IMPORTANT: LEGACY V0 CODE - Deprecated since version 1.0.0, scheduled for removal April 1, 2026
 # This file is part of the legacy (V0) implementation of OpenHands and will be removed soon as we complete the migration to V1.
 # OpenHands V1 uses the Software Agent SDK for the agentic core and runs a new application server. Please refer to:
 #   - V1 agentic core (SDK): https://github.com/OpenHands/software-agent-sdk
@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 from pydantic import SecretStr
 
+from openhands.app_server.utils.dependencies import get_dependencies
 from openhands.core.logger import openhands_logger as logger
 from openhands.integrations.provider import (
     PROVIDER_TOKEN_TYPE,
@@ -32,7 +33,6 @@ from openhands.microagent.types import (
     MicroagentContentResponse,
     MicroagentResponse,
 )
-from openhands.server.dependencies import get_dependencies
 from openhands.server.shared import server_config
 from openhands.server.user_auth import (
     get_access_token,
@@ -61,6 +61,8 @@ async def get_user_installations(
             return await client.get_github_installations()
         elif provider == ProviderType.BITBUCKET:
             return await client.get_bitbucket_workspaces()
+        elif provider == ProviderType.BITBUCKET_DATA_CENTER:
+            return await client.get_bitbucket_dc_projects()
         elif provider == ProviderType.AZURE_DEVOPS:
             return await client.get_azure_devops_organizations()
         else:
@@ -89,7 +91,6 @@ async def get_user_repositories(
             external_auth_token=access_token,
             external_auth_id=user_id,
         )
-
         try:
             return await client.get_repositories(
                 sort,
@@ -307,6 +308,7 @@ def _extract_repo_name(repository_name: str) -> str:
 @app.get(
     '/repository/{repository_name:path}/microagents',
     response_model=list[MicroagentResponse],
+    deprecated=True,
 )
 async def get_repository_microagents(
     repository_name: str,
@@ -315,6 +317,10 @@ async def get_repository_microagents(
     user_id: str | None = Depends(get_user_id),
 ) -> list[MicroagentResponse] | JSONResponse:
     """Scan the microagents directory of a repository and return the list of microagents.
+
+    .. deprecated::
+        This endpoint is deprecated. The microagents UI has already been removed
+        and is not supported in V1.
 
     The microagents directory location depends on the git provider and actual repository name:
     - If git provider is not GitLab and actual repository name is ".openhands": scans "microagents" folder
@@ -370,6 +376,7 @@ async def get_repository_microagents(
 @app.get(
     '/repository/{repository_name:path}/microagents/content',
     response_model=MicroagentContentResponse,
+    deprecated=True,
 )
 async def get_repository_microagent_content(
     repository_name: str,
@@ -381,6 +388,10 @@ async def get_repository_microagent_content(
     user_id: str | None = Depends(get_user_id),
 ) -> MicroagentContentResponse | JSONResponse:
     """Fetch the content of a specific microagent file from a repository.
+
+    .. deprecated::
+        This endpoint is deprecated. The microagents UI has already been removed
+        and is not supported in V1.
 
     Args:
         repository_name: Repository name in the format 'owner/repo' or 'domain/owner/repo'

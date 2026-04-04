@@ -33,7 +33,7 @@ const {
   })),
   useConfigMock: vi.fn(() => ({
     data: {
-      APP_MODE: "oss",
+      app_mode: "oss",
     },
   })),
 }));
@@ -72,7 +72,7 @@ vi.mock("react-i18next", async () => {
           CONVERSATION$SHOW_SKILLS: "Show Skills",
           BUTTON$DISPLAY_COST: "Display Cost",
           COMMON$CLOSE_CONVERSATION_STOP_RUNTIME:
-            "Close Conversation (Stop Runtime)",
+            "Close Conversation (Stop Sandbox)",
           COMMON$DELETE_CONVERSATION: "Delete Conversation",
           CONVERSATION$SHARE_PUBLICLY: "Share Publicly",
           CONVERSATION$LINK_COPIED: "Link copied to clipboard",
@@ -293,6 +293,46 @@ describe("ConversationName", () => {
     expect(screen.getByTestId("conversation-name-title")).toBeInTheDocument();
     expect(
       screen.queryByTestId("conversation-name-input"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("should render the llm model when available", () => {
+    useActiveConversationMock.mockReturnValue({
+      data: {
+        conversation_id: "test-conversation-id",
+        title: "Test Conversation",
+        status: "RUNNING",
+        llm_model: "openai/gpt-4o",
+      } as Conversation,
+    });
+
+    renderConversationNameWithRouter();
+
+    const model = screen.getByTestId("conversation-name-llm-model");
+    expect(model).toBeInTheDocument();
+    expect(model).toHaveTextContent("openai/gpt-4o");
+    expect(model).toHaveAttribute("title", "openai/gpt-4o");
+    expect(model.querySelector("svg")).toBeInTheDocument();
+
+    // Verify truncation structure: text is wrapped in a span with truncate class
+    const textSpan = model.querySelector("span.truncate");
+    expect(textSpan).toBeInTheDocument();
+    expect(textSpan).toHaveTextContent("openai/gpt-4o");
+  });
+
+  it("should not render the llm model when not available", () => {
+    useActiveConversationMock.mockReturnValue({
+      data: {
+        conversation_id: "test-conversation-id",
+        title: "Test Conversation",
+        status: "RUNNING",
+      },
+    });
+
+    renderConversationNameWithRouter();
+
+    expect(
+      screen.queryByTestId("conversation-name-llm-model"),
     ).not.toBeInTheDocument();
   });
 
@@ -565,7 +605,7 @@ describe("ConversationNameContextMenu", () => {
       "Delete Conversation",
     );
     expect(screen.getByTestId("stop-button")).toHaveTextContent(
-      "Close Conversation (Stop Runtime)",
+      "Close Conversation (Stop Sandbox)",
     );
     expect(screen.getByTestId("display-cost-button")).toHaveTextContent(
       "Display Cost",
@@ -605,10 +645,7 @@ describe("ConversationNameContextMenu", () => {
 });
 
 describe("ConversationNameContextMenu - Share Link Functionality", () => {
-  const { mockWriteText, featureFlagMock } = vi.hoisted(() => ({
-    mockWriteText: vi.fn().mockResolvedValue(undefined),
-    featureFlagMock: vi.fn(() => true),
-  }));
+  const mockWriteText = vi.fn().mockResolvedValue(undefined);
 
   const mockOnCopyShareLink = vi.fn();
   const mockOnTogglePublic = vi.fn();
@@ -620,10 +657,6 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
     onCopyShareLink: mockOnCopyShareLink,
     shareUrl: "https://example.com/shared/conversations/test-id",
   };
-
-  vi.mock("#/utils/feature-flags", () => ({
-    ENABLE_PUBLIC_CONVERSATION_SHARING: () => featureFlagMock(),
-  }));
 
   vi.mock("#/hooks/mutation/use-update-conversation-public-flag", () => ({
     useUpdateConversationPublicFlag: () => ({
@@ -646,7 +679,6 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
   beforeEach(() => {
     mockWriteText.mockClear();
     mockDisplaySuccessToast.mockClear();
-    featureFlagMock.mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -667,7 +699,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
     useConfigMock.mockReturnValue({
       data: {
-        APP_MODE: "saas",
+        app_mode: "saas",
       },
     });
 
@@ -693,7 +725,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
     useConfigMock.mockReturnValue({
       data: {
-        APP_MODE: "saas",
+        app_mode: "saas",
       },
     });
 
@@ -726,7 +758,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
     useConfigMock.mockReturnValue({
       data: {
-        APP_MODE: "saas",
+        app_mode: "saas",
       },
     });
 
@@ -759,7 +791,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
     useConfigMock.mockReturnValue({
       data: {
-        APP_MODE: "saas",
+        app_mode: "saas",
       },
     });
 
@@ -789,7 +821,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
     useConfigMock.mockReturnValue({
       data: {
-        APP_MODE: "saas",
+        app_mode: "saas",
       },
     });
 
@@ -818,7 +850,7 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
 
       useConfigMock.mockReturnValue({
         data: {
-          APP_MODE: "saas",
+          app_mode: "saas",
         },
       });
     });
@@ -875,25 +907,9 @@ describe("ConversationNameContextMenu - Share Link Functionality", () => {
       );
     });
 
-    it("should not show share buttons when feature flag is disabled", () => {
-      // Arrange
-      featureFlagMock.mockReturnValue(false);
-
-      renderConversationNameWithRouter();
-
-      // Act - try to find share buttons (should not exist even if conversation is public)
-      const copyButton = screen.queryByTestId("copy-share-link-button");
-      const openButton = screen.queryByTestId("open-share-link-button");
-
-      // Assert
-      expect(copyButton).not.toBeInTheDocument();
-      expect(openButton).not.toBeInTheDocument();
-    });
-
-    it("should show both copy and open buttons when conversation is public and feature flag is enabled", async () => {
+    it("should show both copy and open buttons when conversation is public", async () => {
       // Arrange
       const user = userEvent.setup();
-      featureFlagMock.mockReturnValue(true);
 
       renderConversationNameWithRouter();
 

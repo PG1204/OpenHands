@@ -63,6 +63,11 @@ export interface ConversationState {
 
 interface ConversationStateUpdateEventBase extends BaseEvent {
   /**
+   * Discriminator field for type guards
+   */
+  kind: "ConversationStateUpdateEvent";
+
+  /**
    * The source is always "environment" for conversation state update events
    */
   source: "environment";
@@ -106,12 +111,40 @@ export type ConversationStateUpdateEvent =
 // Conversation error event - contains error information
 export interface ConversationErrorEvent extends BaseEvent {
   /**
+   * Discriminator field for type guards
+   */
+  kind: "ConversationErrorEvent";
+
+  /**
    * The source is always "environment" for conversation error events
    */
   source: "environment";
 
   /**
    * Error code (e.g., "AuthenticationError")
+   */
+  code: string;
+
+  /**
+   * Detailed error message
+   */
+  detail: string;
+}
+
+// Server error event - contains error information
+export interface ServerErrorEvent extends BaseEvent {
+  /**
+   * Discriminator field for type guards
+   */
+  kind: "ServerErrorEvent";
+
+  /**
+   * The source is always "environment" for server error events
+   */
+  source: "environment";
+
+  /**
+   * Error code (e.g., "MCPError")
    */
   code: string;
 
